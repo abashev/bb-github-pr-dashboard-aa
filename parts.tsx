@@ -198,6 +198,41 @@ export function Segmented<T extends string>({
   );
 }
 
+/** An icon-only on/off switch drawn like one Segmented option: on reads as selected. The tooltip says what a click does. */
+export function IconToggle({
+  icon,
+  label,
+  hint,
+  pressed,
+  onChange,
+}: {
+  icon: string;
+  /** Names the setting for screen readers; aria-pressed carries on or off. */
+  label: string;
+  /** The tooltip, e.g. "Stop wrapping lines" while on. */
+  hint: string;
+  pressed: boolean;
+  onChange: (pressed: boolean) => void;
+}) {
+  return (
+    <span className="inline-flex rounded-[var(--prd-radius-control)] bg-muted p-0.5">
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        title={hint}
+        onClick={() => onChange(!pressed)}
+        className={cn(
+          "grid size-7 place-items-center rounded-[calc(var(--prd-radius-control)-2px)] outline-none transition-colors duration-[var(--prd-hover)] ease-[var(--prd-ease-out)] focus-visible:ring-2 focus-visible:ring-ring",
+          pressed ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <Icon name={icon} className="size-3.5" aria-hidden />
+      </button>
+    </span>
+  );
+}
+
 export function EmptyState({ icon, children }: { icon?: string; children: ReactNode }) {
   return (
     <div

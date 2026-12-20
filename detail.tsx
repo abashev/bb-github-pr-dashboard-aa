@@ -21,6 +21,7 @@ import {
   detailBlockersOf,
   prPrompts,
   fullPatch,
+  hideWhitespaceChanges,
   parsePatch,
   rangeFromSelection,
   reviewEvents,
@@ -33,6 +34,7 @@ import {
 import {
   Avatar,
   EmptyState,
+  IconToggle,
   Kbd,
   LineCount,
   Pill,
@@ -482,6 +484,30 @@ const savedView = (): DiffView => {
   }
 };
 
+const WRAP_KEY = "bb-github-pr-dashboard:diff-wrap";
+const WHITESPACE_KEY = "bb-github-pr-dashboard:diff-hide-whitespace";
+
+/** An on/off diff setting kept across visits; storage can be unavailable, and the choice then lasts for this visit. */
+function useSavedFlag(key: string, fallback: boolean): [boolean, (next: boolean) => void] {
+  const [value, setValue] = useState(() => {
+    try {
+      const saved = localStorage.getItem(key);
+      return saved === null ? fallback : saved === "1";
+    } catch {
+      return fallback;
+    }
+  });
+  const set = (next: boolean) => {
+    setValue(next);
+    try {
+      localStorage.setItem(key, next ? "1" : "0");
+    } catch {
+      // the choice then lasts for this visit
+    }
+  };
+  return [value, set];
+}
+
 
 /** "line 5", "lines 3–6", or GitHub's "lines −24 to +24" when a range crosses from old to new. */
 function rangeText(range: CommentRange): string {
@@ -522,6 +548,8 @@ function FileDiff({
   defaultOpen,
   review,
   view,
+  wrap,
+  hideWhitespace,
   codeTheme,
   target,
   flash,
@@ -530,6 +558,10 @@ function FileDiff({
   defaultOpen: boolean;
   review: ReviewContext;
   view: DiffView;
+  /** Long lines wrap at the panel's edge instead of scrolling sideways. */
+  wrap: boolean;
+  /** Lines whose change is only whitespace show as unchanged. */
+  hideWhitespace: boolean;
   codeTheme: { name: string; mode: "dark" | "light" };
   /** What a jump is heading for: this file opens when it is the file or holds the thread. */
   target: string | null;
@@ -538,7 +570,12 @@ function FileDiff({
   const rpc = useRpc<typeof rpcContract>();
   const [open, setOpen] = useState(defaultOpen);
   const [range, setRange] = useState<CommentRange | null>(null);
-  const rows = useMemo(() => (file.patch ? parsePatch(file.patch) : []), [file.patch]);
+  // The patch as shown: comment ranges are read from the same rows the viewer draws.
+  const patch = useMemo(
+    () => (file.patch && hideWhitespace ? hideWhitespaceChanges(file.patch) : file.patch),
+    [file.patch, hideWhitespace],
+  );
+  const rows = useMemo(() => (patch ? parsePatch(patch) : []), [patch]);
   const fileThreads = review.threads.filter((t) => t.path === file.path && (t.isPending || !t.isOutdated));
   const draftCount = fileThreads.filter((t) => t.isPending).length;
   const openCount = fileThreads.filter((t) => !t.isPending && !t.isResolved).length;
@@ -667,14 +704,14 @@ function FileDiff({
         <span className="shrink-0 font-mono text-xs tabular-nums text-destructive">−{file.deletions}</span>
       </button>
       {open ? (
-        file.patch ? (
+        patch ? (
           <div ref={body} className="border-t border-border">
             <DiffBoundary url={`${review.prUrl}/files`}>
             <PatchDiff<LineNote>
-              patch={fullPatch(file)}
+              patch={fullPatch({ ...file, patch })}
               options={{
                 diffStyle: view === "split" ? "split" : "unified",
-                overflow: view === "split" ? "wrap" : "scroll",
+                overflow: wrap ? "wrap" : "scroll",
                 theme: codeTheme.name,
                 themeType: codeTheme.mode,
                 disableFileHeader: true,
@@ -915,6 +952,8 @@ function FilesTab({
   onChanged: () => void;
 }) {
   const [view, setViewState] = useState<DiffView>(savedView);
+  const [wrap, setWrap] = useSavedFlag(WRAP_KEY, true);
+  const [hideWhitespace, setHideWhitespace] = useSavedFlag(WHITESPACE_KEY, false);
   // bb's live code theme, so diffs match the rest of the app and follow light/dark switches.
   const codeTheme = experimental_useCodeTheme();
   const setView = (next: DiffView) => {
@@ -951,12 +990,13 @@ function FilesTab({
   return (
     <div className="space-y-4">
       {bar}
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-start gap-2">
+        {/* py-2 lines the count up with the layout switch beside it. */}
+        <p className="py-2 text-xs text-muted-foreground">
           {files.length} file{files.length === 1 ? "" : "s"} changed,{" "}
           <span className="text-success">+{additions}</span> <span className="text-destructive">−{deletions}</span>
         </p>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-col items-end gap-2">
           <Segmented
             label="Diff layout"
             value={view}
@@ -966,6 +1006,22 @@ function FilesTab({
               { id: "split", label: "Side by side", icon: "Columns2" },
             ]}
           />
+          <div className="flex items-center gap-2">
+            <IconToggle
+              icon="TextWrap"
+              label="Wrap lines"
+              hint={wrap ? "Stop wrapping lines" : "Wrap lines"}
+              pressed={wrap}
+              onChange={setWrap}
+            />
+            <IconToggle
+              icon="Space"
+              label="Hide whitespace"
+              hint={hideWhitespace ? "Show whitespace changes" : "Hide whitespace"}
+              pressed={hideWhitespace}
+              onChange={setHideWhitespace}
+            />
+          </div>
         </div>
       </div>
       {files.map((f, i) => (
@@ -973,6 +1029,8 @@ function FilesTab({
           key={f.path}
           file={f}
           view={view}
+          wrap={wrap}
+          hideWhitespace={hideWhitespace}
           codeTheme={codeTheme}
           defaultOpen={i < 3 || threads.some((t) => t.path === f.path)}
           review={review}

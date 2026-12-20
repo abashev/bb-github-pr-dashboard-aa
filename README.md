@@ -25,6 +25,10 @@ login (`gh auth login`) or a token; see [Requirements](#requirements).
   counts, together with search and Repos; click it again to see them all. One at a
   time; a total of 0 cannot be pressed. While one is pressed every repository is
   unfolded, and your saved folds come back when it lets go.
+- **Wrap lines** and **Hide whitespace** work in both **Inline** and **Side by side**.
+  On the **Files** tab, use the two buttons below the layout switch. Long lines
+  wrap by default. Turn on **Hide whitespace** to show lines that differ only
+  in spacing as unchanged. The dashboard remembers both settings.
 - **Jira Board [AA] first.** Jira keys open in [Jira Board [AA]](https://github.com/abashev/bb-plugin-my-jira-aa)
   when it runs, else in the original Jira Board, else on your Jira site.
 - **Its own id.** Plugin id `bb-github-pr-dashboard-aa`, so it does not share
@@ -293,5 +297,5 @@ range above raised, since `^0.4.0` does not reach 0.5.
 Keep media out of git: bb runs a full `git clone` of this repository on every
 install, so every branch and tag ships. Add README media by dragging it into the
 README in GitHub's web editor, which stores it as an attachment outside git.
-`npm test` fails if a media file or anything over 1 MB is reachable from any branch
-or tag.
+The two existing screenshots in `docs/` are grandfathered by blob ID. `npm test`
+rejects any new media or files over 1 MB in the history of any branch or tag.

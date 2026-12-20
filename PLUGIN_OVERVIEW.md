@@ -1,25 +1,22 @@
-A **My PRs** page in the bb navigation rail for every pull request (PR) you are part of, with a detail view for each.
+Open **My PRs** in bb to see all your pull requests and reviews.
 
 ## A fork of GitHub PR Dashboard
 
-GitHub PR Dashboard [AA] is a fork of Muhammad Ahsan's [GitHub PR Dashboard](https://github.com/ahsan7162/bb-github-pr-dashboard) 0.3.6. What differs:
+GitHub PR Dashboard [AA] is a fork of Muhammad Ahsan's [GitHub PR Dashboard](https://github.com/ahsan7162/bb-github-pr-dashboard) 0.3.6.
 
-- The Open tab's totals (CI failing, Unresolved comments, Changes requested, Ready to merge) filter the list. Click one to see only its PRs, with every repo unfolded; click it again to see them all.
-- Jira keys open in Jira Board [AA] when it runs, else in the original Jira Board.
-- Its own id, `bb-github-pr-dashboard-aa`, so settings are not shared. Disable the original, or you get two My PRs pages and every alert twice.
-
-![Unresolved comments total pressed: the list shows only the PR with unresolved comments](https://raw.githubusercontent.com/abashev/bb-github-pr-dashboard-aa/main/docs/totals-filter.png)
+- Click a total on **Open** to filter PRs across repositories. Click again to clear the filter.
+- In **Files**, use **Wrap lines** and **Hide whitespace** below the layout switch in either **Inline** or **Side by side**. Long lines wrap by default. Whitespace changes stay visible until you hide them. Both settings are saved.
+- Jira links open in Jira Board [AA], then fall back to Jira Board or your Jira site.
+- This fork has separate settings. Disable the original to avoid duplicate pages and alerts.
 
 ## The list
 
 - **Open**, **Review requested** (you or a team you are on), **Reviewed**, **Assigned**, **Merged** and **Closed** tabs with counts, grouped by repository, newest first.
-- Each open PR leads with what blocks it: draft, stacked, merge conflicts, failing CI with the jobs named, CI running, changes requested, unresolved comments, or waiting on a review. A coloured stripe shows the worst one.
+- A coloured stripe highlights the main blocker on each PR. See failing jobs, conflicts, unresolved comments and pending reviews at a glance.
 - **Reviewed** keeps open PRs you reviewed with your verdict, and turns amber when the author pushes after your review or it was dismissed.
 - Search by title, #number, repo or author. Hide repos per tab, fold a repo, or Collapse all; all remembered. On Merged and Closed, search reaches your whole history (up to 1,000).
 - Keys: j and k move, Enter opens, / searches.
 - A github.com PR link clicked anywhere in bb opens here.
-
-![My PRs Open tab: PRs grouped by repository, with totals for CI failing, unresolved comments, changes requested and ready to merge](https://raw.githubusercontent.com/abashev/bb-github-pr-dashboard-aa/main/docs/open-list.png)
 
 ## A pull request
 
@@ -31,7 +28,6 @@ GitHub PR Dashboard [AA] is a fork of Muhammad Ahsan's [GitHub PR Dashboard](htt
 - **Comments**: unresolved first, each with its diff, replies and who it waits on. Reply, resolve or unresolve.
 - **Fix with agent** on an unresolved thread or failed job picks it; a bar sends the picks as one prompt to the bb thread on the PR's branch, or a filled-in New thread in its project.
 - A menu to link the PR to a thread, ask about it, explain it, fix all findings, copy it or close it.
-- Jira keys open in Jira Board when it runs, else on your Jira site.
 - Mark a draft Ready for review, close or reopen a PR, and merge it once every check is green.
 
 ## Alerts

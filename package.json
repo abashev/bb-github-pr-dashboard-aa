@@ -1,6 +1,6 @@
 {
   "name": "bb-github-pr-dashboard-aa",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "engines": {
     "bb": ">=0.48",
@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "GitHub PR Dashboard [AA]",
-    "description": "Track your GitHub PRs and review requests in one tab: why each is stuck, changed files, replies, and alerts.",
+    "description": "Track GitHub PRs and review requests, spot blockers, and review diffs with options to wrap long lines and hide whitespace changes.",
     "branding": {
       "icon": "GitPullRequest"
     },
@@ -16,7 +16,8 @@
     "app": "./app.tsx"
   },
   "bbMarketplace": {
-    "category": "code-and-reviews"
+    "category": "code-and-reviews",
+    "screenshots": ["./docs/open-list.png", "./docs/totals-filter.png"]
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.3.0",
@@ -49,7 +50,7 @@
     "typescript": "^5.7.0",
     "vaul": "^1.1.2"
   },
-  "description": "Track your GitHub PRs and review requests in one tab: why each is stuck, changed files, replies, and alerts.",
+  "description": "Track GitHub PRs and review requests, spot blockers, and review diffs with options to wrap long lines and hide whitespace changes.",
   "scripts": {
     "test": "node --test prs.test.ts repo.test.ts",
     "typecheck": "tsc"

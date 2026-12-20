@@ -1,7 +1,7 @@
 // Run: node --test prs.test.ts   (Node 22.18+ strips the types itself)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STAT_FILTERS, statCounts, canMerge, detailBlockersOf, jiraHref, jiraPrefixes, jiraSite, linkJira, findingsPrompt, fixSubjects, subjectKey, projectFor, linkCandidates, agentTarget, canSubmitReview, checkOf, fixPrompt, repoOfRemote, matchesSearch, commentRange, commentTarget, fullPatch, prFromUrl, rangeFromSelection, diffWatch, latestChecks, parsePatch, pushText, reviewEvents, stackOf, threadStatus, toDetail, toFiles, toList, toPr, toWatched, type AgentThread, type RawDetail, type RawPr, type RawWatchPr, type Thread, type Watched } from "./prs.ts";
+import { STAT_FILTERS, statCounts, canMerge, detailBlockersOf, jiraHref, jiraPrefixes, jiraSite, linkJira, findingsPrompt, fixSubjects, subjectKey, projectFor, linkCandidates, agentTarget, canSubmitReview, checkOf, fixPrompt, repoOfRemote, matchesSearch, commentRange, commentTarget, fullPatch, hideWhitespaceChanges, prFromUrl, rangeFromSelection, diffWatch, latestChecks, parsePatch, pushText, reviewEvents, stackOf, threadStatus, toDetail, toFiles, toList, toPr, toWatched, type AgentThread, type RawDetail, type RawPr, type RawWatchPr, type Thread, type Watched } from "./prs.ts";
 
 const base: RawPr = {
   id: "PR_1",
@@ -339,6 +339,21 @@ test("viewer selection maps to a GitHub range, in either order, inside one hunk"
   assert.deepEqual(rangeFromSelection(rows, { start: 1, side: "deletions", end: 1 }), { side: "RIGHT", line: 1, start: null });
   assert.equal(rangeFromSelection(rows, { start: 1, side: "additions", end: 10 }), null); // crosses a hunk
   assert.equal(rangeFromSelection(rows, { start: 99, side: "additions", end: 99 }), null); // not in the patch
+});
+
+test("hide whitespace keeps edits and comment positions when lines shift", () => {
+  const patch = ["@@ -8,3 +10,4 @@", "-old", "-  keep()", "-end", "+new", "+extra", "+\tkeep( )", "+end"].join("\n");
+  const shown = hideWhitespaceChanges(patch);
+  assert.equal(shown, ["@@ -8,3 +10,4 @@", "-old", "+new", "+extra", " \tkeep( )", " end"].join("\n"));
+  const rows = parsePatch(shown);
+  assert.deepEqual(rangeFromSelection(rows, { start: 9, side: "deletions", end: 9 }),
+    { side: "RIGHT", line: 12, start: null });
+  assert.deepEqual(commentTarget(rows[1]!), { side: "LEFT", line: 8 });
+});
+
+test("hide whitespace respects hunk boundaries and missing final newlines", () => {
+  const patch = "@@ -1 +1,0 @@\n- a\n@@ -5,0 +5 @@\n+a\n@@ -9 +9 @@\n-x\n+ x\n\\ No newline at end of file\n";
+  assert.equal(hideWhitespaceChanges(patch), patch);
 });
 
 test("full patch: git headers for modified, added, removed and renamed files", () => {

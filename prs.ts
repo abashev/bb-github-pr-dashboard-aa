@@ -960,6 +960,65 @@ export function fullPatch(file: Pick<PrFile, "path" | "previousPath" | "status" 
   ].join("\n");
 }
 
+/** Past this many removed × added lines in one block, matching them costs too much; the block stays as it is. */
+const MAX_WHITESPACE_MATCH = 4_000_000;
+
+/**
+ * Hide whitespace, like GitHub's: in each run of removed and added lines, a pair that differs only
+ * in whitespace becomes one unchanged line with the new text. Removed and added lines keep their
+ * order, so every line keeps its numbers on both sides and comments still land on the right lines.
+ * A run with a "\ No newline at end of file" marker is left alone.
+ */
+export function hideWhitespaceChanges(patch: string): string {
+  const rows = patch.split("\n");
+  const out: string[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    out.push(...unwhitespaceRun(run));
+    run = [];
+  };
+  for (const row of rows) {
+    if (row.startsWith("-") || row.startsWith("+") || row.startsWith("\\")) run.push(row);
+    else {
+      flush();
+      out.push(row);
+    }
+  }
+  flush();
+  return out.join("\n");
+}
+
+function unwhitespaceRun(run: string[]): string[] {
+  if (run.length === 0 || run.some((r) => r.startsWith("\\"))) return run;
+  const dels = run.filter((r) => r.startsWith("-"));
+  const adds = run.filter((r) => r.startsWith("+"));
+  if (dels.length === 0 || adds.length === 0 || dels.length * adds.length > MAX_WHITESPACE_MATCH) return run;
+  const bare = (r: string) => r.slice(1).replace(/\s+/g, "");
+  const d = dels.map(bare);
+  const a = adds.map(bare);
+  // Longest common subsequence of the whitespace-free lines: the most pairs that keep both orders.
+  const width = a.length + 1;
+  const lcs = new Uint32Array((d.length + 1) * width);
+  for (let i = d.length - 1; i >= 0; i--) {
+    for (let j = a.length - 1; j >= 0; j--) {
+      lcs[i * width + j] = d[i] === a[j] ? lcs[(i + 1) * width + j + 1] + 1 : Math.max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
+    }
+  }
+  if (lcs[0] === 0) return run;
+  const out: string[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < d.length && j < a.length) {
+    if (d[i] === a[j]) {
+      out.push(` ${adds[j].slice(1)}`);
+      i++;
+      j++;
+    } else if (lcs[(i + 1) * width + j] >= lcs[i * width + j + 1]) out.push(dels[i++]);
+    else out.push(adds[j++]);
+  }
+  return [...out, ...dels.slice(i), ...adds.slice(j)];
+}
+
 /**
  * A plain github.com pull request link → the PR it names. Null for anything else: other hosts,
  * sub-pages (/files, /checks) and #comment links, which only GitHub can land on.
